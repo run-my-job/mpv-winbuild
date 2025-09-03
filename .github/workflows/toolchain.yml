@@ -1,7 +1,8 @@
 name: toolchain
-run-name: "${{ inputs.run_name != '' && format('{0} ({1})', inputs.run_name, inputs.compiler) || format('{0} ({1})', github.workflow, inputs.compiler) }}"
+run-name: "${{ inputs.run_name != '' && format('{0} ({1})', inputs.run_name, inputs.compiler)
+  || format('{0} ({1})', github.workflow, inputs.compiler) }}"
 
-on: 
+on:
   # schedule:
   #   - cron:  '0 12 * * *'
   workflow_dispatch:
@@ -12,19 +13,19 @@ on:
         default: "all-64bit"
         type: choice
         options:
-        - 32bit
-        - 64bit
-        - 64bit-v3
-        - aarch64
-        - all-64bit
-        - all
+          - 32bit
+          - 64bit
+          - 64bit-v3
+          - aarch64
+          - all-64bit
+          - all
       compiler:
         required: false
         default: "clang"
         type: choice
         options:
-        - gcc
-        - clang
+          - gcc
+          - clang
       no_save_cache:
         description: "Don't save caches after success build"
         required: false
@@ -46,7 +47,7 @@ on:
 
 jobs:
   params:
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
     outputs:
       matrix: ${{ steps.script.outputs.matrix }}
       cache_suffix: ${{ steps.suffix.outputs.cache_suffix }}
@@ -90,7 +91,7 @@ jobs:
   build:
     name: Build Toolchain
     needs: [params]
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
     container:
       image: ghcr.io/archlinux/archlinux:base-devel
     continue-on-error: true
@@ -123,7 +124,7 @@ jobs:
       - name: Restore llvm cache
         if: ${{ inputs.compiler =='clang' }}
         uses: actions/cache/restore@v4.2.2
-        with: 
+        with:
           fail-on-cache-miss: true
           path: |
             mpv-winbuild-cmake/clang_root
@@ -145,21 +146,25 @@ jobs:
         with:
           bit: "${{ matrix.bit }}"
           compiler: "clang"
-          command: "ninja -C $buildroot/build$bit rebuild_cache && cmake --build $buildroot/build$bit --target llvm-download && ninja -C $buildroot/build$bit llvm-clang"
+          command: "ninja -C $buildroot/build$bit rebuild_cache && cmake --build $buildroot/build$bit
+            --target llvm-download && ninja -C $buildroot/build$bit llvm-clang"
 
       - name: Save Toolchain Cache
         if: ${{ inputs.no_save_cache != true }}
         uses: actions/cache/save@v4.2.2
         with:
-          path: ${{ github.workspace }}/mpv-winbuild-cmake/build${{ matrix.bit }}
-          key: toolchain-${{ inputs.compiler }}-build${{ matrix.bit }}-${{ needs.params.outputs.cache_suffix }}
+          path: ${{ github.workspace }}/mpv-winbuild-cmake/build${{ matrix.bit 
+            }}
+          key: toolchain-${{ inputs.compiler }}-build${{ matrix.bit }}-${{ 
+            needs.params.outputs.cache_suffix }}
 
       - name: Save clang_root cache
         if: ${{ inputs.compiler =='clang' && inputs.no_save_cache != true }}
         uses: actions/cache/save@v4.2.2
-        with: 
+        with:
           path: ${{ github.workspace }}/mpv-winbuild-cmake/clang_root
-          key: ${{ matrix.bit }}-clang_root-${{ needs.params.outputs.cache_suffix }}
+          key: ${{ matrix.bit }}-clang_root-${{ 
+            needs.params.outputs.cache_suffix }}
 
       - name: Collect logs
         if: ${{ always() }}
@@ -175,7 +180,7 @@ jobs:
   rust:
     name: Install Rust Toolchain
     needs: [params]
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
     container:
       image: ghcr.io/archlinux/archlinux:base-devel
     continue-on-error: true
@@ -203,7 +208,8 @@ jobs:
         uses: ./action/build_toolchain
         with:
           bit: "64-v3"
-          command: "ninja -C $buildroot/build$bit rustup && ninja -C $buildroot/build$bit cargo-clean"
+          command: "ninja -C $buildroot/build$bit rustup && ninja -C $buildroot/build$bit
+            cargo-clean"
 
       - name: Save Rust Cache
         if: ${{ inputs.no_save_cache != true }}
@@ -213,9 +219,11 @@ jobs:
           key: rust-${{ needs.params.outputs.cache_suffix }}
 
   trigger:
-    needs: [build,params,rust]
-    if: ${{ always() && inputs.trigger_build != false && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
-    runs-on: ubuntu-latest
+    needs: [build, params, rust]
+    if: ${{ always() && inputs.trigger_build != false && 
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 
+      'cancelled') }}
+    runs-on: puzl-ubuntu-latest
     permissions:
       actions: write
 
